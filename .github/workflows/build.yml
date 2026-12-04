@@ -96,24 +96,32 @@ jobs:
           }
           EOF
 
-      # 🚨 OBAT ANTI FILE HILANG (Sherpa-ONNX AAR) 🚨
-      - name: Download and Prepare Sherpa-ONNX AAR
+      # 🚨 OBAT ANTI FILE HILANG (Build Sherpa-ONNX AAR dari Source) 🚨
+      - name: Build Sherpa-ONNX AAR from Source
         run: |
-          echo "Mengunduh library Sherpa-ONNX..."
+          echo "Mengunduh source code Sherpa-ONNX..."
+          git clone --depth 1 --branch v2.0.3 https://github.com/k2-fsa/sherpa-onnx.git sherpa-src
+          
+          echo "Mengunduh library Android..."
           wget -q https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2
           tar xf sherpa-onnx-v2.0.3-android.tar.bz2
           
-          # Cari file AAR dan pindahkan ke folder libs proyek
-          mkdir -p ${{ env.PROJ_DIR }}/app/libs
-          # Asumsi path AAR ada di dalam folder hasil ekstrak
-          AAR_PATH=$(find . -name "sherpa_onnx-release.aar" | head -n 1)
-          if [ -n "$AAR_PATH" ]; then
-            cp "$AAR_PATH" "${{ env.PROJ_DIR }}/app/libs/sherpa-onnx-static-link-onnxruntime-2.0.3.aar"
-            echo "File AAR berhasil disiapkan di app/libs/"
-          else
-            echo "Gagal menemukan file AAR di dalam arsip!"
-            exit 1
-          fi
+          echo "Menyalin JNI libs..."
+          cp -v jniLibs/arm64-v8a/* sherpa-src/android/SherpaOnnxAar/sherpa_onnx/src/main/jniLibs/arm64-v8a/
+          cp -v jniLibs/armeabi-v7a/* sherpa-src/android/SherpaOnnxAar/sherpa_onnx/src/main/jniLibs/armeabi-v7a/
+          cp -v jniLibs/x86/* sherpa-src/android/SherpaOnnxAar/sherpa_onnx/src/main/jniLibs/x86/
+          cp -v jniLibs/x86_64/* sherpa-src/android/SherpaOnnxAar/sherpa_onnx/src/main/jniLibs/x86_64/
+          
+          echo "Building AAR..."
+          cd sherpa-src/android/SherpaOnnxAar
+          chmod +x gradlew
+          ./gradlew :sherpa_onnx:assembleRelease
+          
+          echo "Menyalin AAR ke proyek Agora..."
+          mkdir -p ${{ github.workspace }}/${{ env.PROJ_DIR }}/app/libs
+          cp sherpa_onnx/build/outputs/aar/sherpa_onnx-release.aar ${{ github.workspace }}/${{ env.PROJ_DIR }}/app/libs/sherpa-onnx-static-link-onnxruntime-2.0.3.aar
+          
+          echo "AAR berhasil disiapkan!"
 
       - name: Clean and Build Debug & Release APK
         working-directory: ${{ env.PROJ_DIR }}
