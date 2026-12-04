@@ -67,6 +67,41 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # 🚨 INI DIA OBAT ANTI 429 DARI ALFY 🚨
+      - name: Inject Maven Mirror (Fix 429 Error)
+        run: |
+          mkdir -p ~/.gradle
+          cat << 'EOF' > ~/.gradle/init.gradle
+          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url mirrorUrl }
+                      mavenCentral()
+                  }
+              }
+              repositories {
+                  maven { url mirrorUrl }
+                  mavenCentral()
+              }
+          }
+          settingsEvaluated { settings ->
+              settings.pluginManagement {
+                  repositories {
+                      maven { url mirrorUrl }
+                      gradlePluginPortal()
+                      mavenCentral()
+                  }
+              }
+              settings.dependencyResolutionManagement {
+                  repositories {
+                      maven { url mirrorUrl }
+                      mavenCentral()
+                  }
+              }
+          }
+          EOF
+
       - name: Clean and Build Debug & Release APK
         working-directory: ${{ env.PROJ_DIR }}
         run: |
