@@ -63,9 +63,9 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9' # Ini akan otomatis pakai gradlew proyek jika ada
+          gradle-version: '8.9'
 
-      # 🚨 INI DIA OBAT ANTI 429 YANG UDAH DISEMPURNAKAN 🚨
+      # 🚨 OBAT ANTI 429 (Maven Mirror) 🚨
       - name: Inject Maven Mirror (Fix 429 Error)
         run: |
           mkdir -p ~/.gradle
@@ -95,6 +95,25 @@ jobs:
               }
           }
           EOF
+
+      # 🚨 OBAT ANTI FILE HILANG (Sherpa-ONNX AAR) 🚨
+      - name: Download and Prepare Sherpa-ONNX AAR
+        run: |
+          echo "Mengunduh library Sherpa-ONNX..."
+          wget -q https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2
+          tar xf sherpa-onnx-v2.0.3-android.tar.bz2
+          
+          # Cari file AAR dan pindahkan ke folder libs proyek
+          mkdir -p ${{ env.PROJ_DIR }}/app/libs
+          # Asumsi path AAR ada di dalam folder hasil ekstrak
+          AAR_PATH=$(find . -name "sherpa_onnx-release.aar" | head -n 1)
+          if [ -n "$AAR_PATH" ]; then
+            cp "$AAR_PATH" "${{ env.PROJ_DIR }}/app/libs/sherpa-onnx-static-link-onnxruntime-2.0.3.aar"
+            echo "File AAR berhasil disiapkan di app/libs/"
+          else
+            echo "Gagal menemukan file AAR di dalam arsip!"
+            exit 1
+          fi
 
       - name: Clean and Build Debug & Release APK
         working-directory: ${{ env.PROJ_DIR }}
