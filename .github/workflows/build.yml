@@ -35,9 +35,8 @@ jobs:
           mkdir -p ./temp_project
           unzip -q "$ZIP" -d ./temp_project
           
-          find ./temp_project -maxdepth 3 -name "*.zip" -exec unzip -q -o {} -d ./temp_project \;
-          
-          SETTINGS=$(find ./temp_project -name "settings.gradle*" | head -n 1)
+          # PENTING: Abaikan folder build-logic saat mencari settings.gradle
+          SETTINGS=$(find ./temp_project -name "settings.gradle*" -not -path "*/build-logic/*" | head -n 1)
           if [ -z "$SETTINGS" ]; then echo "settings.gradle tidak ditemukan!"; exit 1; fi
           PROJ_DIR=$(dirname "$SETTINGS")
           
@@ -67,7 +66,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      # 🚨 INI DIA OBAT ANTI 429 DARI ALFY 🚨
       - name: Inject Maven Mirror (Fix 429 Error)
         run: |
           mkdir -p ~/.gradle
